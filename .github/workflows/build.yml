@@ -21,99 +21,54 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android build tools
+      - name: Install build tools
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Create Android app
+      - name: Create PIXEL Widgets
         run: |
-          mkdir -p app/src/main/java/com/pixel/widgets
-          mkdir -p app/src/main/res/layout
-          mkdir -p app/src/main/res/xml
-          mkdir -p app/src/main/res/drawable
+          mkdir -p src/com/pixel/widgets
+          mkdir -p res/layout
+          mkdir -p res/xml
+          mkdir -p res/drawable
+          mkdir -p generated classes dex output
 
-          cat > settings.gradle <<'EOF'
-          pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
-              }
-          }
+          cat > AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="com.pixel.widgets"
+              android:versionCode="1"
+              android:versionName="0.1">
 
-          dependencyResolutionManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-
-          rootProject.name = 'PixelWidgets'
-          include ':app'
-          EOF
-
-          cat > app/build.gradle <<'EOF'
-          plugins {
-              id 'com.android.application' version '8.7.3'
-          }
-
-          android {
-              namespace 'com.pixel.widgets'
-              compileSdk 35
-              buildToolsVersion '35.0.0'
-
-              defaultConfig {
-                  applicationId 'com.pixel.widgets'
-                  minSdk 26
-                  targetSdk 35
-                  versionCode 1
-                  versionName '0.1'
-              }
-          }
-          EOF
-
-          cat > app/src/main/AndroidManifest.xml <<'EOF'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-sdk android:minSdkVersion="26"
+                  android:targetSdkVersion="35"/>
 
               <application
                   android:label="PIXEL Widgets"
                   android:theme="@android:style/Theme.Material.NoActionBar">
 
-                  <activity
-                      android:name=".MainActivity"
+                  <activity android:name=".MainActivity"
                       android:exported="true">
-
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN"/>
                           <category android:name="android.intent.category.LAUNCHER"/>
                       </intent-filter>
-
                   </activity>
 
-                  <receiver
-                      android:name=".ClockWidget"
+                  <receiver android:name=".ClockWidget"
                       android:exported="false">
-
                       <intent-filter>
                           <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
                       </intent-filter>
-
                       <meta-data
                           android:name="android.appwidget.provider"
                           android:resource="@xml/clock_info"/>
-
                   </receiver>
 
               </application>
           </manifest>
           EOF
 
-          cat > app/src/main/java/com/pixel/widgets/MainActivity.java <<'EOF'
+          cat > src/com/pixel/widgets/MainActivity.java <<'EOF'
           package com.pixel.widgets;
 
           import android.app.Activity;
@@ -121,32 +76,26 @@ jobs:
           import android.widget.TextView;
 
           public class MainActivity extends Activity {
-
               @Override
               public void onCreate(Bundle state) {
                   super.onCreate(state);
-
                   TextView text = new TextView(this);
-
                   text.setText(
                       "日常 / PIXEL WIDGETS\n\n" +
                       "Japanese Clock Collection\n\n" +
-                      "Version 0.1\n\n" +
                       "Hold your home screen, select Widgets " +
                       "and add PIXEL Widgets."
                   );
-
                   text.setTextColor(0xFFEEE9DF);
                   text.setBackgroundColor(0xFF101312);
                   text.setTextSize(22);
                   text.setPadding(48,96,48,48);
-
                   setContentView(text);
               }
           }
           EOF
 
-          cat > app/src/main/java/com/pixel/widgets/ClockWidget.java <<'EOF'
+          cat > src/com/pixel/widgets/ClockWidget.java <<'EOF'
           package com.pixel.widgets;
 
           import android.appwidget.AppWidgetProvider;
@@ -155,33 +104,27 @@ jobs:
           import android.widget.RemoteViews;
 
           public class ClockWidget extends AppWidgetProvider {
-
               @Override
-              public void onUpdate(
-                  Context context,
-                  AppWidgetManager manager,
-                  int[] ids
-              ) {
+              public void onUpdate(Context context,
+                  AppWidgetManager manager, int[] ids) {
                   for (int id : ids) {
-
                       RemoteViews views = new RemoteViews(
                           context.getPackageName(),
                           R.layout.clock
                       );
-
                       manager.updateAppWidget(id, views);
                   }
               }
           }
           EOF
 
-          cat > app/src/main/res/xml/clock_info.xml <<'EOF'
+          cat > res/xml/clock_info.xml <<'EOF'
           <appwidget-provider
               xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="250dp"
-              android:minHeight="110dp"
-              android:minResizeWidth="180dp"
-              android:minResizeHeight="100dp"
+              android:minHeight="130dp"
+              android:minResizeWidth="200dp"
+              android:minResizeHeight="120dp"
               android:targetCellWidth="4"
               android:targetCellHeight="2"
               android:updatePeriodMillis="0"
@@ -190,24 +133,21 @@ jobs:
               android:widgetCategory="home_screen"/>
           EOF
 
-          cat > app/src/main/res/drawable/background.xml <<'EOF'
+          cat > res/drawable/background.xml <<'EOF'
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
               <solid android:color="#EE101312"/>
               <corners android:radius="12dp"/>
           </shape>
           EOF
 
-          cat > app/src/main/res/drawable/red_dot.xml <<'EOF'
+          cat > res/drawable/red_dot.xml <<'EOF'
           <shape xmlns:android="http://schemas.android.com/apk/res/android"
               android:shape="oval">
               <solid android:color="#D05A4C"/>
-              <size
-                  android:width="10dp"
-                  android:height="10dp"/>
           </shape>
           EOF
 
-          cat > app/src/main/res/layout/clock.xml <<'EOF'
+          cat > res/layout/clock.xml <<'EOF'
           <LinearLayout
               xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
@@ -236,7 +176,6 @@ jobs:
                       android:layout_width="10dp"
                       android:layout_height="10dp"
                       android:src="@drawable/red_dot"/>
-
               </LinearLayout>
 
               <TextClock
@@ -276,19 +215,79 @@ jobs:
                       android:text="東京 STYLE"
                       android:textColor="#D05A4C"
                       android:textSize="10sp"/>
-
               </LinearLayout>
-
           </LinearLayout>
           EOF
 
-      - name: Build APK
+      - name: Compile Android resources
         run: |
-          gradle :app:assembleDebug --no-daemon --stacktrace
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          PLATFORM="$ANDROID_HOME/platforms/android-35/android.jar"
+
+          "$BT/aapt2" compile --dir res -o resources.zip
+
+          "$BT/aapt2" link \
+            -I "$PLATFORM" \
+            --manifest AndroidManifest.xml \
+            --java generated \
+            --min-sdk-version 26 \
+            --target-sdk-version 35 \
+            -o unsigned.apk \
+            resources.zip
+
+      - name: Compile Java
+        run: |
+          PLATFORM="$ANDROID_HOME/platforms/android-35/android.jar"
+
+          javac -encoding UTF-8 --release 8 \
+            -classpath "$PLATFORM" \
+            -d classes \
+            $(find src generated -name '*.java')
+
+          jar cf app-classes.jar -C classes .
+
+      - name: Create Android executable
+        run: |
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          PLATFORM="$ANDROID_HOME/platforms/android-35/android.jar"
+
+          "$BT/d8" \
+            --min-api 26 \
+            --lib "$PLATFORM" \
+            --output dex \
+            app-classes.jar
+
+          zip -j unsigned.apk dex/classes.dex
+
+          "$BT/zipalign" -f 4 unsigned.apk aligned.apk
+
+      - name: Sign and verify APK
+        run: |
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+
+          keytool -genkeypair \
+            -keystore debug.jks \
+            -storepass android \
+            -keypass android \
+            -alias androiddebugkey \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=PIXEL Widgets,O=Development,C=AU"
+
+          "$BT/apksigner" sign \
+            --ks debug.jks \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out output/PIXEL-Widgets.apk \
+            aligned.apk
+
+          "$BT/apksigner" verify \
+            --verbose output/PIXEL-Widgets.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PIXEL-Widgets
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: output/PIXEL-Widgets.apk
           if-no-files-found: error

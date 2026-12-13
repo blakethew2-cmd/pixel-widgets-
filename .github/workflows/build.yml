@@ -9,19 +9,26 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+
     steps:
-      - uses: actions/setup-java@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
- - uses: android-actions/setup-android@v3
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android build tools
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
 
       - name: Create Android app
         run: |
@@ -38,12 +45,14 @@ jobs:
                   gradlePluginPortal()
               }
           }
+
           dependencyResolutionManagement {
               repositories {
                   google()
                   mavenCentral()
               }
           }
+
           rootProject.name = 'PixelWidgets'
           include ':app'
           EOF
@@ -52,9 +61,12 @@ jobs:
           plugins {
               id 'com.android.application' version '8.7.3'
           }
+
           android {
               namespace 'com.pixel.widgets'
               compileSdk 35
+              buildToolsVersion '35.0.0'
+
               defaultConfig {
                   applicationId 'com.pixel.widgets'
                   minSdk 26
@@ -67,43 +79,68 @@ jobs:
 
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <application android:label="PIXEL Widgets"
+
+              <application
+                  android:label="PIXEL Widgets"
                   android:theme="@android:style/Theme.Material.NoActionBar">
-                  <activity android:name=".MainActivity"
+
+                  <activity
+                      android:name=".MainActivity"
                       android:exported="true">
+
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN"/>
                           <category android:name="android.intent.category.LAUNCHER"/>
                       </intent-filter>
+
                   </activity>
-                  <receiver android:name=".ClockWidget"
+
+                  <receiver
+                      android:name=".ClockWidget"
                       android:exported="false">
+
                       <intent-filter>
                           <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
                       </intent-filter>
+
                       <meta-data
                           android:name="android.appwidget.provider"
                           android:resource="@xml/clock_info"/>
+
                   </receiver>
+
               </application>
           </manifest>
           EOF
 
           cat > app/src/main/java/com/pixel/widgets/MainActivity.java <<'EOF'
           package com.pixel.widgets;
+
           import android.app.Activity;
           import android.os.Bundle;
           import android.widget.TextView;
+
           public class MainActivity extends Activity {
+
               @Override
               public void onCreate(Bundle state) {
                   super.onCreate(state);
+
                   TextView text = new TextView(this);
-                  text.setText("日常 / PIXEL WIDGETS\n\nHold your home screen, select Widgets and add PIXEL Widgets.");
+
+                  text.setText(
+                      "日常 / PIXEL WIDGETS\n\n" +
+                      "Japanese Clock Collection\n\n" +
+                      "Version 0.1\n\n" +
+                      "Hold your home screen, select Widgets " +
+                      "and add PIXEL Widgets."
+                  );
+
                   text.setTextColor(0xFFEEE9DF);
                   text.setBackgroundColor(0xFF101312);
                   text.setTextSize(22);
                   text.setPadding(48,96,48,48);
+
                   setContentView(text);
               }
           }
@@ -111,17 +148,27 @@ jobs:
 
           cat > app/src/main/java/com/pixel/widgets/ClockWidget.java <<'EOF'
           package com.pixel.widgets;
+
           import android.appwidget.AppWidgetProvider;
           import android.appwidget.AppWidgetManager;
           import android.content.Context;
           import android.widget.RemoteViews;
+
           public class ClockWidget extends AppWidgetProvider {
+
               @Override
-              public void onUpdate(Context context,
-                  AppWidgetManager manager, int[] ids) {
+              public void onUpdate(
+                  Context context,
+                  AppWidgetManager manager,
+                  int[] ids
+              ) {
                   for (int id : ids) {
+
                       RemoteViews views = new RemoteViews(
-                          context.getPackageName(), R.layout.clock);
+                          context.getPackageName(),
+                          R.layout.clock
+                      );
+
                       manager.updateAppWidget(id, views);
                   }
               }
@@ -133,6 +180,10 @@ jobs:
               xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="250dp"
               android:minHeight="110dp"
+              android:minResizeWidth="180dp"
+              android:minResizeHeight="100dp"
+              android:targetCellWidth="4"
+              android:targetCellHeight="2"
               android:updatePeriodMillis="0"
               android:initialLayout="@layout/clock"
               android:resizeMode="horizontal|vertical"
@@ -146,6 +197,16 @@ jobs:
           </shape>
           EOF
 
+          cat > app/src/main/res/drawable/red_dot.xml <<'EOF'
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="oval">
+              <solid android:color="#D05A4C"/>
+              <size
+                  android:width="10dp"
+                  android:height="10dp"/>
+          </shape>
+          EOF
+
           cat > app/src/main/res/layout/clock.xml <<'EOF'
           <LinearLayout
               xmlns:android="http://schemas.android.com/apk/res/android"
@@ -156,13 +217,27 @@ jobs:
               android:padding="16dp"
               android:background="@drawable/background">
 
-              <TextView
+              <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:text="日常 / EVERYDAY"
-                  android:textColor="#D05A4C"
-                  android:letterSpacing="0.12"
-                  android:textSize="11sp"/>
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical">
+
+                  <TextView
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="日常 / EVERYDAY"
+                      android:textColor="#D05A4C"
+                      android:letterSpacing="0.12"
+                      android:textSize="11sp"/>
+
+                  <ImageView
+                      android:layout_width="10dp"
+                      android:layout_height="10dp"
+                      android:src="@drawable/red_dot"/>
+
+              </LinearLayout>
 
               <TextClock
                   android:layout_width="match_parent"
@@ -174,23 +249,46 @@ jobs:
                   android:textColor="#EEE9DF"
                   android:textSize="56sp"/>
 
-              <TextClock
+              <ImageView
+                  android:layout_width="match_parent"
+                  android:layout_height="1dp"
+                  android:layout_marginTop="4dp"
+                  android:layout_marginBottom="6dp"
+                  android:background="#484A46"/>
+
+              <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:format12Hour="M'月'd'日' / EEE"
-                  android:format24Hour="M'月'd'日' / EEE"
-                  android:textColor="#BDB8AE"
-                  android:textSize="12sp"/>
+                  android:orientation="horizontal">
+
+                  <TextClock
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:format12Hour="M月d日 / EEE"
+                      android:format24Hour="M月d日 / EEE"
+                      android:textColor="#EEE9DF"
+                      android:textSize="12sp"/>
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="東京 STYLE"
+                      android:textColor="#D05A4C"
+                      android:textSize="10sp"/>
+
+              </LinearLayout>
+
           </LinearLayout>
           EOF
 
       - name: Build APK
         run: |
-          sdkmanager "platforms;android-35" "build-tools;34.0.0"
-          gradle :app:assembleDebug
+          gradle :app:assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PIXEL-Widgets
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

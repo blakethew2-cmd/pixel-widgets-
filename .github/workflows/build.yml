@@ -1,4 +1,4 @@
-name: Build PIXEL Widgets
+name: Build PIXEL Studio
 
 on:
   push:
@@ -12,40 +12,32 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@v4
 
       - name: Install build tools
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Create PIXEL Widgets
+      - name: Create PIXEL Studio
         run: |
           mkdir -p src/com/pixel/widgets
-          mkdir -p res/layout
-          mkdir -p res/xml
-          mkdir -p res/drawable
+          mkdir -p res/layout res/xml res/drawable
           mkdir -p generated classes dex output
 
           cat > AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.pixel.widgets"
-              android:versionCode="1"
-              android:versionName="0.1">
-
+              android:versionCode="2"
+              android:versionName="0.2">
               <uses-sdk android:minSdkVersion="26"
-                  android:targetSdkVersion="35"/>
-
-              <application
-                  android:label="PIXEL Widgets"
+                  android:targetSdkVersion="34"/>
+              <uses-permission android:name="android.permission.READ_CALENDAR"/>
+              <application android:label="PIXEL Studio"
                   android:theme="@android:style/Theme.Material.NoActionBar">
-
                   <activity android:name=".MainActivity"
                       android:exported="true">
                       <intent-filter>
@@ -53,132 +45,53 @@ jobs:
                           <category android:name="android.intent.category.LAUNCHER"/>
                       </intent-filter>
                   </activity>
-
                   <receiver android:name=".ClockWidget"
                       android:exported="false">
                       <intent-filter>
                           <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
                       </intent-filter>
-                      <meta-data
-                          android:name="android.appwidget.provider"
-                          android:resource="@xml/clock_info"/>
+                      <meta-data android:name="android.appwidget.provider"
+                          android:resource="@xml/widget_info"/>
                   </receiver>
-
               </application>
           </manifest>
           EOF
 
-          cat > src/com/pixel/widgets/MainActivity.java <<'EOF'
-          package com.pixel.widgets;
-
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.widget.TextView;
-
-          public class MainActivity extends Activity {
-              @Override
-              public void onCreate(Bundle state) {
-                  super.onCreate(state);
-                  TextView text = new TextView(this);
-                  text.setText(
-                      "日常 / PIXEL WIDGETS\n\n" +
-                      "Japanese Clock Collection\n\n" +
-                      "Hold your home screen, select Widgets " +
-                      "and add PIXEL Widgets."
-                  );
-                  text.setTextColor(0xFFEEE9DF);
-                  text.setBackgroundColor(0xFF101312);
-                  text.setTextSize(22);
-                  text.setPadding(48,96,48,48);
-                  setContentView(text);
-              }
-          }
-          EOF
-
-          cat > src/com/pixel/widgets/ClockWidget.java <<'EOF'
-          package com.pixel.widgets;
-
-          import android.appwidget.AppWidgetProvider;
-          import android.appwidget.AppWidgetManager;
-          import android.content.Context;
-          import android.widget.RemoteViews;
-
-          public class ClockWidget extends AppWidgetProvider {
-              @Override
-              public void onUpdate(Context context,
-                  AppWidgetManager manager, int[] ids) {
-                  for (int id : ids) {
-                      RemoteViews views = new RemoteViews(
-                          context.getPackageName(),
-                          R.layout.clock
-                      );
-                      manager.updateAppWidget(id, views);
-                  }
-              }
-          }
-          EOF
-
-          cat > res/xml/clock_info.xml <<'EOF'
+          cat > res/xml/widget_info.xml <<'EOF'
           <appwidget-provider
               xmlns:android="http://schemas.android.com/apk/res/android"
-              android:minWidth="250dp"
-              android:minHeight="130dp"
-              android:minResizeWidth="200dp"
-              android:minResizeHeight="120dp"
-              android:targetCellWidth="4"
+              android:minWidth="220dp"
+              android:minHeight="120dp"
+              android:minResizeWidth="150dp"
+              android:minResizeHeight="90dp"
+              android:targetCellWidth="3"
               android:targetCellHeight="2"
-              android:updatePeriodMillis="0"
-              android:initialLayout="@layout/clock"
+              android:updatePeriodMillis="1800000"
+              android:initialLayout="@layout/widget"
               android:resizeMode="horizontal|vertical"
               android:widgetCategory="home_screen"/>
           EOF
 
-          cat > res/drawable/background.xml <<'EOF'
-          <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="#EE101312"/>
-              <corners android:radius="12dp"/>
-          </shape>
-          EOF
-
-          cat > res/drawable/red_dot.xml <<'EOF'
-          <shape xmlns:android="http://schemas.android.com/apk/res/android"
-              android:shape="oval">
-              <solid android:color="#D05A4C"/>
-          </shape>
-          EOF
-
-          cat > res/layout/clock.xml <<'EOF'
+          cat > res/layout/widget.xml <<'EOF'
           <LinearLayout
               xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/root"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:orientation="vertical"
               android:gravity="center_vertical"
               android:padding="16dp"
-              android:background="@drawable/background">
+              android:background="#EE101312">
 
-              <LinearLayout
+              <TextView android:id="@+id/title"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:orientation="horizontal"
-                  android:gravity="center_vertical">
+                  android:textSize="11sp"
+                  android:letterSpacing="0.10"
+                  android:textColor="#D05A4C"
+                  android:visibility="gone"/>
 
-                  <TextView
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:text="日常 / EVERYDAY"
-                      android:textColor="#D05A4C"
-                      android:letterSpacing="0.12"
-                      android:textSize="11sp"/>
-
-                  <ImageView
-                      android:layout_width="10dp"
-                      android:layout_height="10dp"
-                      android:src="@drawable/red_dot"/>
-              </LinearLayout>
-
-              <TextClock
+              <TextClock android:id="@+id/time"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:format12Hour="HH:mm"
@@ -188,38 +101,554 @@ jobs:
                   android:textColor="#EEE9DF"
                   android:textSize="56sp"/>
 
-              <ImageView
+              <TextView android:id="@+id/body"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textColor="#EEE9DF"
+                  android:textSize="18sp"
+                  android:maxLines="4"
+                  android:ellipsize="end"
+                  android:visibility="gone"/>
+
+              <ImageView android:id="@+id/line"
                   android:layout_width="match_parent"
                   android:layout_height="1dp"
-                  android:layout_marginTop="4dp"
+                  android:layout_marginTop="6dp"
                   android:layout_marginBottom="6dp"
                   android:background="#484A46"/>
 
-              <LinearLayout
+              <TextClock android:id="@+id/date"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:orientation="horizontal">
-
-                  <TextClock
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:format12Hour="M月d日 / EEE"
-                      android:format24Hour="M月d日 / EEE"
-                      android:textColor="#EEE9DF"
-                      android:textSize="12sp"/>
-
-                  <TextView
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="東京 STYLE"
-                      android:textColor="#D05A4C"
-                      android:textSize="10sp"/>
-              </LinearLayout>
+                  android:format12Hour="M月d日 / EEE"
+                  android:format24Hour="M月d日 / EEE"
+                  android:textColor="#EEE9DF"
+                  android:textSize="13sp"/>
           </LinearLayout>
           EOF
 
-      - name: Compile Android resources
+          cat > src/com/pixel/widgets/ClockWidget.java <<'EOF'
+          package com.pixel.widgets;
+
+          import android.appwidget.*;
+          import android.content.*;
+          import org.json.JSONObject;
+
+          public class ClockWidget extends AppWidgetProvider {
+
+              @Override
+              public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+                  for (int id : ids) {
+                      JSONObject config = MainActivity.load(c, id);
+                      MainActivity.store(c, id, config);
+                      m.updateAppWidget(id, MainActivity.render(c, id, config));
+                  }
+              }
+
+              @Override
+              public void onDeleted(Context c, int[] ids) {
+                  for (int id : ids) {
+                      c.getSharedPreferences("studio", 0)
+                          .edit().remove("widget_" + id).apply();
+                  }
+              }
+          }
+          EOF
+
+          cat > src/com/pixel/widgets/MainActivity.java <<'EOF'
+          package com.pixel.widgets;
+
+          import android.Manifest;
+          import android.app.*;
+          import android.appwidget.*;
+          import android.content.*;
+          import android.content.pm.PackageManager;
+          import android.database.Cursor;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.os.BatteryManager;
+          import android.provider.CalendarContract;
+          import android.text.format.DateFormat;
+          import android.util.TypedValue;
+          import android.view.*;
+          import android.widget.*;
+          import org.json.JSONObject;
+
+          public class MainActivity extends Activity {
+
+              static final String DEFAULT =
+                  "{\"type\":\"Clock\",\"title\":\"\","
+                  + "\"body\":\"\",\"foreground\":\"#EEE9DF\","
+                  + "\"background\":\"#EE101312\","
+                  + "\"accent\":\"#D05A4C\",\"size\":56,"
+                  + "\"date\":true,\"divider\":true,\"hour24\":true}";
+
+              static final String[] TYPES =
+                  {"Clock","Calendar","Notes","Battery"};
+
+              int widgetId = -1;
+              LinearLayout page;
+              FrameLayout preview;
+              Spinner type;
+              EditText title, body, foreground, background, accent, size, json;
+              CheckBox date, divider, hour24;
+
+              static JSONObject parse(String s) {
+                  try {
+                      return new JSONObject(s);
+                  } catch (Exception e) {
+                      throw new IllegalArgumentException("Invalid JSON preset");
+                  }
+              }
+
+              static JSONObject load(Context c, int id) {
+                  android.content.SharedPreferences p =
+                      c.getSharedPreferences("studio", 0);
+
+                  String fallback = p.getString("widget_-1", DEFAULT);
+                  try {
+                      return parse(p.getString("widget_" + id, fallback));
+                  } catch (Exception e) {
+                      return parse(DEFAULT);
+                  }
+              }
+
+              static void store(Context c, int id, JSONObject j) {
+                  c.getSharedPreferences("studio", 0).edit()
+                      .putString("widget_" + id, j.toString()).apply();
+              }
+
+              static int colour(JSONObject j, String key, String fallback) {
+                  try {
+                      return Color.parseColor(j.optString(key, fallback));
+                  } catch (Exception e) {
+                      return Color.parseColor(fallback);
+                  }
+              }
+
+              static String battery(Context c) {
+                  BatteryManager b = (BatteryManager)
+                      c.getSystemService(Context.BATTERY_SERVICE);
+
+                  int value = b.getIntProperty(
+                      BatteryManager.BATTERY_PROPERTY_CAPACITY);
+
+                  return value >= 0 && value <= 100
+                      ? value + "%" : "Unavailable";
+              }
+
+              static String calendar(Context c) {
+                  if (c.checkSelfPermission(Manifest.permission.READ_CALENDAR)
+                      != PackageManager.PERMISSION_GRANTED) {
+                      return "Tap to grant calendar access";
+                  }
+
+                  long now = System.currentTimeMillis();
+
+                  Uri.Builder uri =
+                      CalendarContract.Instances.CONTENT_URI.buildUpon();
+
+                  ContentUris.appendId(uri, now);
+                  ContentUris.appendId(uri, now + 7L*24*60*60*1000);
+
+                  String[] columns = {
+                      CalendarContract.Instances.BEGIN,
+                      CalendarContract.Instances.TITLE,
+                      CalendarContract.Instances.ALL_DAY
+                  };
+
+                  StringBuilder result = new StringBuilder();
+
+                  try (Cursor cursor = c.getContentResolver().query(
+                      uri.build(), columns, null, null,
+                      CalendarContract.Instances.BEGIN + " ASC")) {
+
+                      int count = 0;
+
+                      while (cursor != null && cursor.moveToNext()
+                          && count < 3) {
+
+                          if (count++ > 0) result.append("\n");
+
+                          long time = cursor.getLong(0);
+                          String name = cursor.getString(1);
+                          boolean allDay = cursor.getInt(2) == 1;
+
+                          result.append(allDay ? "All day" :
+                              DateFormat.format("EEE HH:mm", time));
+
+                          result.append("  ")
+                              .append(name == null ? "Event" : name);
+                      }
+                  } catch (Exception e) {
+                      return "Calendar unavailable";
+                  }
+
+                  return result.length() == 0
+                      ? "No upcoming events" : result.toString();
+              }
+
+              static RemoteViews render(Context c, int id, JSONObject j) {
+                  RemoteViews v = new RemoteViews(
+                      c.getPackageName(), R.layout.widget);
+
+                  String kind = j.optString("type","Clock");
+                  boolean clock = kind.equals("Clock");
+
+                  int fg = colour(j,"foreground","#EEE9DF");
+                  int bg = colour(j,"background","#EE101312");
+                  int ac = colour(j,"accent","#D05A4C");
+
+                  int fontSize = Math.max(12,
+                      Math.min(90,j.optInt("size",56)));
+
+                  String heading = j.optString("title","");
+                  String content = j.optString("body","");
+
+                  if (kind.equals("Battery")) content = battery(c);
+                  if (kind.equals("Calendar")) content = calendar(c);
+
+                  v.setInt(R.id.root,"setBackgroundColor",bg);
+                  v.setTextColor(R.id.title,ac);
+                  v.setTextColor(R.id.time,fg);
+                  v.setTextColor(R.id.body,fg);
+                  v.setTextColor(R.id.date,fg);
+                  v.setInt(R.id.line,"setBackgroundColor",ac);
+
+                  v.setTextViewText(R.id.title,heading);
+                  v.setTextViewText(R.id.body,content);
+
+                  v.setViewVisibility(R.id.title,
+                      heading.isEmpty() ? View.GONE : View.VISIBLE);
+
+                  v.setViewVisibility(R.id.time,
+                      clock ? View.VISIBLE : View.GONE);
+
+                  v.setViewVisibility(R.id.body,
+                      clock ? View.GONE : View.VISIBLE);
+
+                  v.setViewVisibility(R.id.date,
+                      j.optBoolean("date",true)
+                      ? View.VISIBLE : View.GONE);
+
+                  v.setViewVisibility(R.id.line,
+                      j.optBoolean("divider",true)
+                      ? View.VISIBLE : View.GONE);
+
+                  v.setTextViewTextSize(R.id.time,
+                      TypedValue.COMPLEX_UNIT_SP,fontSize);
+
+                  v.setTextViewTextSize(R.id.body,
+                      TypedValue.COMPLEX_UNIT_SP,fontSize);
+
+                  String format = j.optBoolean("hour24",true)
+                      ? "HH:mm" : "h:mm a";
+
+                  v.setCharSequence(R.id.time,"setFormat12Hour",format);
+                  v.setCharSequence(R.id.time,"setFormat24Hour",format);
+
+                  if (id >= 0) {
+                      Intent edit = new Intent(c,MainActivity.class);
+                      edit.putExtra("widget_id",id);
+
+                      PendingIntent pi = PendingIntent.getActivity(
+                          c,id,edit,PendingIntent.FLAG_UPDATE_CURRENT
+                          | PendingIntent.FLAG_IMMUTABLE);
+
+                      v.setOnClickPendingIntent(R.id.root,pi);
+                  }
+
+                  return v;
+              }
+
+              int dp(int n) {
+                  return Math.round(n *
+                      getResources().getDisplayMetrics().density);
+              }
+
+              void label(String s) {
+                  TextView t = new TextView(this);
+                  t.setText(s);
+                  t.setTextColor(0xFFEEE9DF);
+                  t.setTextSize(13);
+                  t.setPadding(0,dp(12),0,dp(4));
+                  page.addView(t);
+              }
+
+              EditText field(String caption, String value) {
+                  label(caption);
+                  EditText e = new EditText(this);
+                  e.setText(value);
+                  e.setTextColor(0xFFEEE9DF);
+                  e.setTextSize(16);
+                  page.addView(e);
+                  return e;
+              }
+
+              CheckBox check(String caption) {
+                  CheckBox c = new CheckBox(this);
+                  c.setText(caption);
+                  c.setTextColor(0xFFEEE9DF);
+                  page.addView(c);
+                  return c;
+              }
+
+              void button(String caption, Runnable action) {
+                  Button b = new Button(this);
+                  b.setText(caption);
+                  b.setAllCaps(false);
+                  b.setOnClickListener(v -> {
+                      try {
+                          action.run();
+                      } catch (Exception e) {
+                          toast(e.getMessage() == null
+                              ? "Unable to complete action"
+                              : e.getMessage());
+                      }
+                  });
+                  page.addView(b);
+              }
+
+              void toast(String s) {
+                  Toast.makeText(this,s,Toast.LENGTH_SHORT).show();
+              }
+
+              JSONObject current() {
+                  try {
+                      JSONObject j = new JSONObject();
+
+                      j.put("type",type.getSelectedItem().toString());
+                      j.put("title",title.getText().toString());
+                      j.put("body",body.getText().toString());
+
+                      String fg = foreground.getText().toString().trim();
+                      String bg = background.getText().toString().trim();
+                      String ac = accent.getText().toString().trim();
+
+                      Color.parseColor(fg);
+                      Color.parseColor(bg);
+                      Color.parseColor(ac);
+
+                      j.put("foreground",fg);
+                      j.put("background",bg);
+                      j.put("accent",ac);
+
+                      j.put("size",Math.max(12,Math.min(90,
+                          Integer.parseInt(size.getText().toString()))));
+
+                      j.put("date",date.isChecked());
+                      j.put("divider",divider.isChecked());
+                      j.put("hour24",hour24.isChecked());
+
+                      return j;
+                  } catch (Exception e) {
+                      throw new IllegalArgumentException(
+                          "Check colours and font size");
+                  }
+              }
+
+              void fill(JSONObject j) {
+                  String kind = j.optString("type","Clock");
+
+                  for (int i=0;i<TYPES.length;i++) {
+                      if (TYPES[i].equals(kind)) type.setSelection(i);
+                  }
+
+                  title.setText(j.optString("title",""));
+                  body.setText(j.optString("body",""));
+                  foreground.setText(j.optString("foreground","#EEE9DF"));
+                  background.setText(j.optString("background","#EE101312"));
+                  accent.setText(j.optString("accent","#D05A4C"));
+                  size.setText(String.valueOf(j.optInt("size",56)));
+
+                  date.setChecked(j.optBoolean("date",true));
+                  divider.setChecked(j.optBoolean("divider",true));
+                  hour24.setChecked(j.optBoolean("hour24",true));
+              }
+
+              void showPreview() {
+                  preview.removeAllViews();
+
+                  View design = render(this,-1,current())
+                      .apply(this,preview);
+
+                  preview.addView(design,new FrameLayout.LayoutParams(
+                      -1,-1));
+              }
+
+              void save() {
+                  JSONObject j = current();
+                  store(this,widgetId,j);
+
+                  if (widgetId >= 0) {
+                      AppWidgetManager.getInstance(this).updateAppWidget(
+                          widgetId,render(this,widgetId,j));
+                  }
+
+                  toast("Design saved");
+                  showPreview();
+              }
+
+              void addWidget() {
+                  store(this,-1,current());
+
+                  AppWidgetManager manager =
+                      AppWidgetManager.getInstance(this);
+
+                  if (manager.isRequestPinAppWidgetSupported()) {
+                      boolean requested = manager.requestPinAppWidget(
+                          new ComponentName(this,ClockWidget.class),
+                          null,null);
+
+                      if (requested) {
+                          toast("Confirm Add on your home screen");
+                          return;
+                      }
+                  }
+
+                  toast("Hold home screen > Widgets > PIXEL Studio");
+              }
+
+              @Override
+              public void onCreate(Bundle state) {
+                  super.onCreate(state);
+
+                  widgetId = getIntent().getIntExtra("widget_id",-1);
+
+                  ScrollView scroll = new ScrollView(this);
+                  scroll.setBackgroundColor(0xFF101312);
+
+                  page = new LinearLayout(this);
+                  page.setOrientation(LinearLayout.VERTICAL);
+                  page.setPadding(dp(20),dp(24),dp(20),dp(32));
+                  scroll.addView(page);
+                  setContentView(scroll);
+
+                  TextView heading = new TextView(this);
+                  heading.setText("PIXEL / STUDIO   日本");
+                  heading.setTextColor(0xFFEEE9DF);
+                  heading.setTextSize(25);
+                  page.addView(heading);
+
+                  label(widgetId < 0
+                      ? "CREATE A WIDGET" : "EDIT EXISTING WIDGET");
+
+                  preview = new FrameLayout(this);
+                  page.addView(preview,new LinearLayout.LayoutParams(
+                      -1,dp(180)));
+
+                  label("Widget type");
+                  type = new Spinner(this);
+
+                  ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                      this,android.R.layout.simple_spinner_item,TYPES);
+
+                  adapter.setDropDownViewResource(
+                      android.R.layout.simple_spinner_dropdown_item);
+
+                  type.setAdapter(adapter);
+                  page.addView(type);
+
+                  title = field("Title (optional)","");
+                  body = field("Notes / text","");
+                  foreground = field("Text colour","#EEE9DF");
+                  background = field("Background colour","#EE101312");
+                  accent = field("Accent colour","#D05A4C");
+                  size = field("Font size (12-90)","56");
+
+                  date = check("Show Japanese date");
+                  divider = check("Show divider");
+                  hour24 = check("24-hour time");
+
+                  button("Preview design",this::showPreview);
+                  button("Save changes",this::save);
+                  button("+ Add to home screen",this::addWidget);
+
+                  button("Allow calendar access",() -> {
+                      requestPermissions(new String[]{
+                          Manifest.permission.READ_CALENDAR},7);
+                  });
+
+                  label("IMPORT / EXPORT DESIGNS");
+
+                  json = field("Paste JSON preset here","");
+                  json.setMinLines(4);
+
+                  button("Import preset",() -> {
+                      JSONObject j = parse(json.getText().toString());
+                      fill(j);
+                      showPreview();
+                      toast("Preset loaded");
+                  });
+
+                  button("Export / copy preset",() -> {
+                      String data = current().toString();
+                      json.setText(data);
+
+                      ClipboardManager clipboard = (ClipboardManager)
+                          getSystemService(CLIPBOARD_SERVICE);
+
+                      clipboard.setPrimaryClip(
+                          ClipData.newPlainText("PIXEL preset",data));
+
+                      toast("Preset copied");
+                  });
+
+                  button("Reset to minimal clock",() -> {
+                      fill(parse(DEFAULT));
+                      showPreview();
+                  });
+
+                  type.setOnItemSelectedListener(
+                      new android.widget.AdapterView.OnItemSelectedListener() {
+
+                      public void onItemSelected(
+                          android.widget.AdapterView<?> parent,
+                          View view,int position,long id) {
+
+                          String kind = TYPES[position];
+
+                          size.setText(kind.equals("Clock") ||
+                              kind.equals("Battery") ? "56" : "17");
+                      }
+
+                      public void onNothingSelected(
+                          android.widget.AdapterView<?> parent) {}
+                  });
+
+                  JSONObject config = load(this,widgetId);
+                  fill(config);
+
+                  page.post(() -> {
+                      size.setText(String.valueOf(
+                          config.optInt("size",56)));
+                      showPreview();
+                  });
+              }
+
+              @Override
+              public void onRequestPermissionsResult(
+                  int request,String[] permissions,int[] results) {
+
+                  super.onRequestPermissionsResult(
+                      request,permissions,results);
+
+                  if (request == 7) {
+                      AppWidgetManager manager =
+                          AppWidgetManager.getInstance(this);
+
+                      int[] ids = manager.getAppWidgetIds(
+                          new ComponentName(this,ClockWidget.class));
+
+                      new ClockWidget().onUpdate(this,manager,ids);
+                      showPreview();
+                  }
+              }
+          }
+          EOF
+
+      - name: Compile resources
         run: |
           BT="$ANDROID_HOME/build-tools/35.0.0"
           PLATFORM="$ANDROID_HOME/platforms/android-35/android.jar"
@@ -231,7 +660,7 @@ jobs:
             --manifest AndroidManifest.xml \
             --java generated \
             --min-sdk-version 26 \
-            --target-sdk-version 35 \
+            --target-sdk-version 34 \
             -o unsigned.apk \
             resources.zip
 
@@ -254,8 +683,7 @@ jobs:
           "$BT/d8" \
             --min-api 26 \
             --lib "$PLATFORM" \
-            --output dex \
-            app-classes.jar
+            --output dex app-classes.jar
 
           zip -j unsigned.apk dex/classes.dex
 
@@ -273,21 +701,21 @@ jobs:
             -keyalg RSA \
             -keysize 2048 \
             -validity 10000 \
-            -dname "CN=PIXEL Widgets,O=Development,C=AU"
+            -dname "CN=PIXEL Studio,O=Development,C=AU"
 
           "$BT/apksigner" sign \
             --ks debug.jks \
             --ks-pass pass:android \
             --key-pass pass:android \
-            --out output/PIXEL-Widgets.apk \
+            --out output/PIXEL-Studio.apk \
             aligned.apk
 
           "$BT/apksigner" verify \
-            --verbose output/PIXEL-Widgets.apk
+            --verbose output/PIXEL-Studio.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: PIXEL-Widgets
-          path: output/PIXEL-Widgets.apk
+          name: PIXEL-Studio
+          path: output/PIXEL-Studio.apk
           if-no-files-found: error
